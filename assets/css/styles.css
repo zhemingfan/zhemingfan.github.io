@@ -443,3 +443,10 @@ a.reading-title:hover { color: var(--accent); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Reading reference images */
+.reading-image { display: block; width: 100%; height: auto; margin-top: 16px; }
+.reading-resource-links { margin-top: 12px; font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.reading-resource-links a { display: inline-flex; align-items: center; gap: 6px; }
+.reading-resource-links svg { display: block; }

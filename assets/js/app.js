@@ -178,10 +178,12 @@
 
     const readingsHtml = readings.map(r => `
       <article class="reading-item">
-        <a href="${esc(r.url)}" target="_blank" rel="noopener" class="reading-title">${esc(r.title)}</a>
+        ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="reading-title">${esc(r.title)}</a>` : `<h3 class="reading-title">${esc(r.title)}</h3>`}
         <div class="reading-meta">by ${esc(r.author)}</div>
         ${r.tags ? `<div class="reading-tags">${r.tags.map(t => `<span class="tag${activeTagFilter === t ? ' active' : ''}" data-tag="${esc(t)}">${esc(t)}</span>`).join('')}</div>` : ''}
         ${r.note ? `<div class="reading-note">${esc(r.note)}</div>` : ''}
+        ${r.image ? `<img class="reading-image" src="${esc(r.image)}" width="960" height="673" loading="lazy" alt="${esc(r.imageAlt)}">` : ''}
+        ${r.links ? `<p class="reading-resource-links">${r.links.map(link => `<a href="${esc(link.url)}"${link.download ? ` download="${esc(link.download)}"` : ' target="_blank" rel="noopener"'}>${link.label === 'GitHub' ? `<span aria-hidden="true">${PROJECT_ICONS.GitHub}</span>` : ''}${esc(link.label)}</a>`).join(' · ')}</p>` : ''}
         <div class="reading-added">Added ${formatDate(r.added)}</div>
       </article>
     `).join('');
