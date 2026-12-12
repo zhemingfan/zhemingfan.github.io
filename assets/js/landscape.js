@@ -148,21 +148,114 @@ function initLandscape() {
   let scale;
   let frame, lastDraw = 0;
   let width = 0, height = 0;
-  const gl = canvas.getContext('webgl', {alpha:true, antialias:false});
+  let gl;
 
-  // WebGL is optional. A single static canvas draw also works with hardware
-  // acceleration disabled, including when switching illustrations.
-  function flatRenderer(ctx) {
-    return {
-      draw() {
-        const dots = scenes[current];
-        ctx.clearRect(0,0,width,height);
-        ctx.fillStyle = '#759aff';
-        for(let i=0;i<dots.length;i+=5) {
-          ctx.globalAlpha = clamp(dots[i+4]);
-          const d = max(1, Math.round(dots[i+3]*scale*.72));
-          ctx.fillRect(Math.round(dots[i]*width/W-d/2), Math.round(dots[i+1]*height/H-d/2), d,d);
+  // Render the same round particles when WebGL is unavailable. Each sample
+  // uses the physical pixel centre and the same edge profile as the shader.
+  function canvasRenderer(ctx) {
+    const coverage = Float32Array.from({length:1025}, (_,i) =>
+      1-smooth(clamp((sqrt(i/1024)*.5-.345)/.155)));
+    // pixels and outgoing store one byte of opacity per pixel.
+    let image, pixels, outgoing, lastPointer, direction;
+    let scene = -1;
+    function paint(x,y,force,left,top,right,bottom) {
+      const dots = scenes[current], sx = width/W, sy = height/H;
+      for (let row=top; row<bottom; row++) {
+        pixels.fill(0,row*width+left,row*width+right);
+      }
+      for (let i=0; i<dots.length; i+=5) {
+        let u = dots[i], v = dots[i+1], d = dots[i+3]*scale;
+        const alpha = dots[i+4];
+        if (alpha <= 0) continue;
+        // Keep mouse movement local to avoid repainting millions of pixels.
+        if (force) {
+          const dx = u-x, dy = v-y;
+          const r2 = dx*dx+dy*dy;
+          if (r2 < 160*160) {
+            const local = (1-smooth(sqrt(r2)/160))*force;
+            u += dx*local*.32;
+            v += dy*local*.32;
+            d *= 1+local*.35;
+          }
         }
+        const cx = u*sx-.5, cy = v*sy-.5, r = d*.5;
+        const x0 = max(left,Math.ceil(cx-r)), x1 = min(right-1,floor(cx+r));
+        if (x0 > x1) continue;
+        const y0 = max(top,Math.ceil(cy-r)), y1 = min(bottom-1,floor(cy+r));
+        const k = 1024/(r*r);
+        for (let row=y0; row<=y1; row++) {
+          const yy = (row-cy)*(row-cy);
+          let p = row*width+x0;
+          for (let col=x0; col<=x1; col++,p++) {
+            const distance = ((col-cx)*(col-cx)+yy)*k;
+            if (distance >= 1024) continue;
+            pixels[p] += (255-pixels[p])*alpha*coverage[floor(distance)];
+          }
+        }
+      }
+    }
+    // All points have one colour. During the sweep only their opacity changes.
+    // Cache the two end states so we do not redraw 180,000 dots every frame.
+    function sweep(progress) {
+      const data = image.data;
+      const extent = width*.22, travelled = progress*(width+extent*2);
+      for (let row=0; row<height; row++) {
+        const offset = direction*(row/height-.5)*width*.094;
+        const edge = travelled-extent*.5+offset;
+        const stop = min(width,Math.ceil(edge));
+        let p = row*width+(direction===1?0:width-1);
+        for (let col=0; col<stop; col++,p+=direction) {
+          const t = min(1,(edge-col)/extent);
+          data[4*p+3] = mix(outgoing[p],pixels[p],smooth(t));
+        }
+      }
+      ctx.putImageData(image,0,0);
+    }
+    return {
+      setScene(from) {
+        direction = (from+1)%scenes.length === current ? 1 : -1;
+      },
+      draw(progress,x,y,force) {
+        if (!image || image.width !== width || image.height !== height) {
+          image = ctx.createImageData(width,height);
+          pixels = new Uint8ClampedArray(width*height);
+          for (let p=0; p<image.data.length; p+=4) {
+            image.data[p] = 117;
+            image.data[p+1] = 156;
+            image.data[p+2] = 255;
+          }
+          outgoing = lastPointer = null;
+          scene = -1;
+        }
+        const changed = scene !== current;
+        if (changed) {
+          if (scene >= 0 && progress < 1) {
+            outgoing = new Uint8Array(pixels.length);
+            for (let i=0; i<pixels.length; i++) outgoing[i] = image.data[4*i+3];
+          }
+          paint(0,0,0,0,0,width,height);
+          lastPointer = null;
+          scene = current;
+        }
+        if (outgoing && progress < 1) {
+          sweep(progress);
+          return;
+        }
+        let left = 0, top = 0, right = width, bottom = height;
+        if (!changed && !outgoing && (force || lastPointer)) {
+          const oldX = lastPointer?.x ?? x, oldY = lastPointer?.y ?? y;
+          left = max(0,floor((min(oldX,x)-170)*width/W));
+          right = min(width,Math.ceil((max(oldX,x)+170)*width/W));
+          top = max(0,floor((min(oldY,y)-170)*height/H));
+          bottom = min(height,Math.ceil((max(oldY,y)+170)*height/H));
+        }
+        if (force || lastPointer) paint(x,y,force,left,top,right,bottom);
+        lastPointer = force ? {x,y} : null;
+        outgoing = null;
+        for (let row=top; row<bottom; row++) {
+          for (let p=row*width+left; p<row*width+right; p++) image.data[p*4+3] = pixels[p];
+        }
+        ctx.putImageData(image,0,0,left,top,right-left,bottom-top);
       }
     };
   }
@@ -273,21 +366,23 @@ function initLandscape() {
   let changedAt = -Infinity;
   function setup() {
     try {
+      gl = canvas.getContext('webgl', {alpha:true, antialias:false});
       renderer = gl && gpuRenderer();
     } catch {
       renderer = null;
     }
-    if (!renderer) useStaticCanvas();
+    if (!renderer) useCanvas2D();
   }
   // A lost graphics context must not leave the page blank.
-  function useStaticCanvas() {
+  function useCanvas2D() {
     cancelAnimationFrame(frame);
     frame = null;
     observer.disconnect();
     const fallback = canvas.cloneNode();
     canvas.replaceWith(fallback);
     canvas = fallback;
-    renderer = flatRenderer(canvas.getContext('2d'));
+    renderer = canvasRenderer(canvas.getContext('2d'));
+    changedAt = -Infinity;
     width = height = 0;
     observer.observe(canvas);
   }
@@ -309,7 +404,7 @@ function initLandscape() {
       }
     }
     renderer.draw(progress,cursor.x,cursor.y,reduced.matches ? 0 : cursor.force);
-    if (renderer.setScene && (progress < 1 || moving)) schedule();
+    if (progress < 1 || moving) schedule();
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
@@ -331,7 +426,7 @@ function initLandscape() {
     draw();
   }
   const observer = new ResizeObserver(resize);
-  canvas.addEventListener('webglcontextlost', useStaticCanvas, {once:true});
+  canvas.addEventListener('webglcontextlost', useCanvas2D, {once:true});
   setup();
   observer.observe(canvas);
   function watchDensity() {
@@ -343,7 +438,7 @@ function initLandscape() {
   watchDensity();
   const hero = document.querySelector('.hero');
   hero.addEventListener('pointermove', e => {
-    if (!canvas.clientWidth || !renderer.setScene || e.pointerType === 'touch' || reduced.matches) return;
+    if (!canvas.clientWidth || e.pointerType === 'touch' || reduced.matches) return;
     if (e.target.closest('.controls, .print-controls')) {
       if (target.force) { target.force = 0; schedule(); }
       return;
@@ -362,16 +457,17 @@ function initLandscape() {
     const previous = current;
     current = index;
     if (!scenes[index]) scenes[index] = index===1 ? helix(count) : waves(count);
-    renderer.setScene?.(previous);
+    renderer.setScene(previous);
     changedAt = performance.now();
     schedule();
   }
   return {selectScene, capture(ctx) {
     // Saving during a transition should still give a clean, complete scene.
+    if (!width) resize();
     renderer.draw(1,800,400,0);
     const r = canvas.getBoundingClientRect(), h = hero.getBoundingClientRect();
     ctx.drawImage(canvas, r.left-h.left, r.top-h.top, r.width, r.height);
-    if (renderer.setScene) schedule();
+    schedule();
   }};
 }
 
