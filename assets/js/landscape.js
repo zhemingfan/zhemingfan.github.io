@@ -93,7 +93,7 @@ function initLandscape() {
     return new Float32Array(dots);
   }
 
-  // Reuse the same point count so every dot has somewhere to go on a scene change.
+  // Use the same particle budget for each scene.
   function helix(count) {
     const data = new Float32Array(count*5);
     const rand = randomStream(772);
@@ -146,8 +146,8 @@ function initLandscape() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current = 0;
   let scale;
-  let frame;
-  let width, height;
+  let frame, lastDraw = 0;
+  let width = 0, height = 0;
   const gl = canvas.getContext('webgl', {alpha:true, antialias:false});
 
   // WebGL is optional. A single static canvas draw also works with hardware
@@ -160,8 +160,8 @@ function initLandscape() {
         ctx.fillStyle = '#759aff';
         for(let i=0;i<dots.length;i+=5) {
           ctx.globalAlpha = clamp(dots[i+4]);
-          const d = dots[i+3]*scale*.78;
-          ctx.fillRect(dots[i]*width/W-d/2, dots[i+1]*height/H-d/2, d,d);
+          const d = max(1, Math.round(dots[i+3]*scale*.72));
+          ctx.fillRect(Math.round(dots[i]*width/W-d/2), Math.round(dots[i+1]*height/H-d/2), d,d);
         }
       }
     };
@@ -176,32 +176,43 @@ function initLandscape() {
   }
 
   const vertex = `
-    attribute vec3 start, end;
-    attribute vec2 startInk, endInk;
-    uniform float scale, progress;
+    attribute vec3 point;
+    attribute vec2 ink;
+    uniform float scale, progress, incoming, direction;
     uniform vec2 cursor;
     uniform float force;
     varying float alpha;
     void main(){
-      float seed = fract(start.x*.413 + start.y*.73);
-      float t = smoothstep(0.,.78,progress-.21*seed);
-      vec3 pos = mix(start,end,t);
-      vec2 ink = mix(startInk,endInk,t);
-      float air = 4.*t*(1.-t);
-      pos.xy += air*vec2(130.*(seed-.5), 160.*(fract(seed*47.)-.8));
+      vec3 pos = point;
+      float visible = 1.;
+      // Only move the narrow band where the two illustrations meet.
+      if (progress < 1.) {
+        float seed = fract(point.x*.413 + point.y*.73);
+        float u = (point.x - .18*(point.y-375.)) / 1440.;
+        float delay = clamp(.5 + direction*(u-.5) + .055*(seed-.5), 0., 1.);
+        float reveal = smoothstep(0., .24, progress - .76*delay);
+        visible = mix(1.-reveal, reveal, incoming);
+        if (visible == 0.) {
+          gl_Position = vec4(2.,2.,0.,1.);
+          gl_PointSize = 1.;
+          alpha = 0.;
+          return;
+        }
+        pos.xy += (1.-visible)*vec2(direction*(incoming-.5)*32., (seed-.5)*24.);
+      }
       vec2 delta = pos.xy - cursor;
       float local = 1.-smoothstep(0.,160.,length(delta));
       pos.xy += force * (delta * local * .32 + (cursor-vec2(800.,400.))*(pos.z-.38)*.027);
       gl_Position = vec4(pos.x/720.0-1.,1.-pos.y/375.,0.,1.);
       gl_PointSize = ink.x*scale*(1.+local*force*.35);
-      alpha = ink.y*(1.-.26*air);
+      alpha = ink.y*visible;
     }`;
   const fragment = `
     precision mediump float;
     varying float alpha;
     uniform vec3 color;
     void main(){
-      float a = (1.0-smoothstep(.29,.5,length(gl_PointCoord-.5)))*alpha;
+      float a = (1.0-smoothstep(.345,.5,length(gl_PointCoord-.5)))*alpha;
       gl_FragColor=vec4(color,a);
     }`;
 
@@ -216,10 +227,14 @@ function initLandscape() {
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     const buffers = {};
     const uniforms = {};
-    for (const key of ['scale','progress','cursor','force','color']) {
+    for (const key of ['scale','progress','cursor','force','color','incoming','direction']) {
       uniforms[key] = gl.getUniformLocation(program,key);
     }
-    function bind(key, index) {
+    const point = gl.getAttribLocation(program,'point');
+    const ink = gl.getAttribLocation(program,'ink');
+    gl.enableVertexAttribArray(point);
+    gl.enableVertexAttribArray(ink);
+    function layer(index, incoming) {
       if (!buffers[index]) {
         buffers[index] = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER,buffers[index]);
@@ -227,18 +242,16 @@ function initLandscape() {
       } else {
         gl.bindBuffer(gl.ARRAY_BUFFER,buffers[index]);
       }
-      for (const [name,size,offset] of [[key,3,0],[key+'Ink',2,12]]) {
-        const loc = gl.getAttribLocation(program,name);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc,size,gl.FLOAT,false,20,offset);
-      }
+      gl.vertexAttribPointer(point,3,gl.FLOAT,false,20,0);
+      gl.vertexAttribPointer(ink,2,gl.FLOAT,false,20,12);
+      gl.uniform1f(uniforms.incoming,incoming);
+      gl.drawArrays(gl.POINTS,0,count);
     }
-    bind('start',current);
-    bind('end',current);
+    let previous = current;
     return {
-      setScene(previous) {
-        bind('start',previous);
-        bind('end',current);
+      setScene(from) {
+        previous = from;
+        gl.uniform1f(uniforms.direction,(from+1)%scenes.length === current ? 1 : -1);
       },
       draw(progress,x,y,force) {
         gl.viewport(0,0,width,height);
@@ -248,7 +261,8 @@ function initLandscape() {
         gl.uniform1f(uniforms.force,force);
         gl.uniform3fv(uniforms.color,[.46,.61,1.]);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.POINTS,0,count);
+        if (progress < 1) layer(previous,0);
+        layer(current,1);
       }
     };
   }
@@ -263,24 +277,34 @@ function initLandscape() {
     } catch {
       renderer = null;
     }
-    if (!renderer) {
-      const fallback = canvas.cloneNode();
-      canvas.replaceWith(fallback);
-      canvas = fallback;
-      renderer = flatRenderer(canvas.getContext('2d'));
-    }
-    resize();
+    if (!renderer) useStaticCanvas();
+  }
+  // A lost graphics context must not leave the page blank.
+  function useStaticCanvas() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    observer.disconnect();
+    const fallback = canvas.cloneNode();
+    canvas.replaceWith(fallback);
+    canvas = fallback;
+    renderer = flatRenderer(canvas.getContext('2d'));
+    width = height = 0;
+    observer.observe(canvas);
   }
   function draw() {
     frame = null;
-    if (!canvas.clientWidth) return;
-    const progress = reduced.matches ? 1 : clamp((performance.now()-changedAt)/1100);
+    if (!width || !canvas.clientWidth) return;
+    const now = performance.now();
+    const progress = reduced.matches ? 1 : clamp((now-changedAt)/720);
+    // Keep the same response time even on slower or high-refresh displays.
+    const follow = 1 - Math.exp(-min(now-lastDraw,64)/85);
+    lastDraw = now;
     let moving = false;
     for (const key of ['x','y','force']) {
       const delta = target[key]-cursor[key];
-      if (abs(delta) < .001 || reduced.matches) cursor[key] = target[key];
+      if (abs(delta) < (key === 'force' ? .002 : .25) || reduced.matches) cursor[key] = target[key];
       else {
-        cursor[key] += delta*.16;
+        cursor[key] += delta*follow;
         moving = true;
       }
     }
@@ -291,20 +315,39 @@ function initLandscape() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function resize() {
-    if (!canvas.clientWidth) return;
-    const dpr = min(2, max(1.5,devicePixelRatio), 3600/canvas.clientWidth);
-    width = canvas.width = Math.round(canvas.clientWidth*dpr);
-    height = canvas.height = Math.round(canvas.clientHeight*dpr);
-    scale = dpr*max(.54,canvas.clientWidth/W);
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    // Supersample 1x displays. Preserve native phone and desktop detail while
+    // keeping oversized canvases below 12 megapixels and 6144px on either axis.
+    const dpr = min(max(2,devicePixelRatio), sqrt(12000000/(rect.width*rect.height)),
+      6144/max(rect.width,rect.height));
+    const w = Math.round(rect.width*dpr), h = Math.round(rect.height*dpr);
+    if (width !== w || height !== h) {
+      width = canvas.width = w;
+      height = canvas.height = h;
+      scale = max(.54*dpr,width/W);
+    }
+    cancelAnimationFrame(frame);
     draw();
   }
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(frame); });
-  canvas.addEventListener('webglcontextrestored', setup);
+  const observer = new ResizeObserver(resize);
+  canvas.addEventListener('webglcontextlost', useStaticCanvas, {once:true});
   setup();
-  new ResizeObserver(resize).observe(canvas);
+  observer.observe(canvas);
+  function watchDensity() {
+    matchMedia('(resolution: '+devicePixelRatio+'dppx)').addEventListener('change',()=>{
+      watchDensity();
+      resize();
+    },{once:true});
+  }
+  watchDensity();
   const hero = document.querySelector('.hero');
   hero.addEventListener('pointermove', e => {
     if (!canvas.clientWidth || !renderer.setScene || e.pointerType === 'touch' || reduced.matches) return;
+    if (e.target.closest('.controls, .print-controls')) {
+      if (target.force) { target.force = 0; schedule(); }
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     target.x = W*(e.clientX-rect.left)/rect.width;
     target.y = H*(e.clientY-rect.top)/rect.height;
@@ -324,11 +367,11 @@ function initLandscape() {
     schedule();
   }
   return {selectScene, capture(ctx) {
-    // Read WebGL while the frame is still available, before compositing.
-    cancelAnimationFrame(frame);
-    draw();
+    // Saving during a transition should still give a clean, complete scene.
+    renderer.draw(1,800,400,0);
     const r = canvas.getBoundingClientRect(), h = hero.getBoundingClientRect();
     ctx.drawImage(canvas, r.left-h.left, r.top-h.top, r.width, r.height);
+    if (renderer.setScene) schedule();
   }};
 }
 
@@ -338,7 +381,7 @@ function initLandscape() {
   function paint() {
     const w = tide.clientWidth, h = tide.clientHeight;
     if (!w || !h) return;
-    const scale = Math.min(2, devicePixelRatio);
+    const scale = Math.min(3, devicePixelRatio);
     tide.width = w * scale;
     tide.height = h * scale;
     const ctx = tide.getContext('2d');
@@ -401,9 +444,9 @@ function initLandscape() {
 
   hero.querySelector('.save').addEventListener('click',()=>{
     const file = document.createElement('canvas');
-    const scale = Math.min(2,3600/hero.clientWidth);
-    file.width = hero.clientWidth*scale;
-    file.height = hero.clientHeight*scale;
+    const scale = Math.min(Math.max(2,devicePixelRatio),3600/hero.clientWidth,3600/hero.clientHeight);
+    file.width = Math.round(hero.clientWidth*scale);
+    file.height = Math.round(hero.clientHeight*scale);
     const ctx = file.getContext('2d');
     ctx.fillStyle = getComputedStyle(hero).backgroundColor;
     ctx.fillRect(0,0,file.width,file.height);

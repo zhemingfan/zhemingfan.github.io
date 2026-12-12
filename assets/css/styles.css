@@ -334,6 +334,10 @@ dialog button:focus:not(:focus-visible) { outline: none; }
   #detail table { font-size: 11px; }
   #detail :is(td,th) { padding-inline: 2px; }
 }
+/* Keep peaks and spirals in proportion in a tall, narrow desktop window. */
+@media (min-width: 881px) and (max-aspect-ratio: 3/2) {
+  .art { top: auto; height: min(100%, 69vw); }
+}
 @media (min-width: 761px) and (max-aspect-ratio: 11/10) {
   .art { inset: auto -1% 0 auto; height: 65svh; width: max(102%, 110svh); }
   .hero .intro { align-self: start; margin-top: 10svh; }
@@ -390,7 +394,7 @@ dialog button:focus:not(:focus-visible) { outline: none; }
   .block:not([hidden]) > :is(#work-title,.pub-intro,.wrap),
   .project > *,
   .paper:not([hidden]), dialog[open] #detail {
-    animation: arrive .38s cubic-bezier(.15,.65,.2,1) both;
+    animation: arrive .38s cubic-bezier(.15,.65,.2,1) backwards;
   }
   .project > :last-child, .paper:not(:first-child) { animation-delay: 55ms; }
   .intro { transition: opacity .24s ease, visibility .24s; }

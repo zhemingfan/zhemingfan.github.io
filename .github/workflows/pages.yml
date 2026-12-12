@@ -22,7 +22,8 @@ jobs:
         run: |
           node scripts/render-portfolio.mjs
           mkdir -p _site/assets/{css,fonts,images,js}
-          cp index.html _site/
+          # Bind the HTML to its release so returning visitors get matching scripts and styles.
+          sed -E "s@(assets/(css|images|js)/[a-zA-Z0-9_.-]+)\"@\1?v=$GITHUB_SHA\"@g" index.html > _site/index.html
           cp assets/css/{styles,editor,fusion,papers,scenes}.css _site/assets/css/
           cp assets/fonts/{geist,geist-mono}{.woff2,-license.txt} _site/assets/fonts/
           cp assets/images/{jf.svg,jeremy-fan.jpg} _site/assets/images/
