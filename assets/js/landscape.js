@@ -157,7 +157,7 @@ function initLandscape() {
       1-smooth(clamp((sqrt(i/1024)*.5-.345)/.155)));
     // pixels and outgoing store one byte of opacity per pixel.
     let image, pixels, outgoing, lastPointer, direction;
-    let scene = -1;
+    let scene = -1, lastTravel = 0;
     function paint(x,y,force,left,top,right,bottom) {
       const dots = scenes[current], sx = width/W, sy = height/H;
       for (let row=top; row<bottom; row++) {
@@ -199,17 +199,23 @@ function initLandscape() {
     function sweep(progress) {
       const data = image.data;
       const extent = width*.22, travelled = progress*(width+extent*2);
+      const tilt = width*.094;
       for (let row=0; row<height; row++) {
-        const offset = direction*(row/height-.5)*width*.094;
+        const offset = direction*(row/height-.5)*tilt;
         const edge = travelled-extent*.5+offset;
         const stop = min(width,Math.ceil(edge));
-        let p = row*width+(direction===1?0:width-1);
-        for (let col=0; col<stop; col++,p+=direction) {
+        // Pixels behind the trailing edge already have their final opacity.
+        const start = max(0,floor(lastTravel-1.5*extent+offset));
+        let p = row*width+(direction===1 ? start : width-1-start);
+        for (let col=start; col<stop; col++,p+=direction) {
           const t = min(1,(edge-col)/extent);
           data[4*p+3] = mix(outgoing[p],pixels[p],smooth(t));
         }
       }
-      ctx.putImageData(image,0,0);
+      const start = max(0,floor(lastTravel-1.5*extent-tilt*.5));
+      const stop = min(width,Math.ceil(travelled-.5*extent+tilt*.5));
+      if (stop>start) ctx.putImageData(image,0,0,direction===1 ? start : width-stop,0,stop-start,height);
+      lastTravel = travelled;
     }
     return {
       setScene(from) {
@@ -230,12 +236,23 @@ function initLandscape() {
         const changed = scene !== current;
         if (changed) {
           if (scene >= 0 && progress < 1) {
-            outgoing = new Uint8Array(pixels.length);
-            for (let i=0; i<pixels.length; i++) outgoing[i] = image.data[4*i+3];
+            // Only read back a blend when the user interrupted another sweep.
+            if (outgoing) {
+              for (let i=0; i<pixels.length; i++) outgoing[i] = image.data[4*i+3];
+            } else {
+              outgoing = pixels;
+              pixels = new Uint8ClampedArray(width*height);
+            }
+            lastTravel = 0;
           }
           paint(0,0,0,0,0,width,height);
           lastPointer = null;
           scene = current;
+          // Start the timer after the first rasterization, even on a slow CPU.
+          if (outgoing && progress < 1) {
+            changedAt = performance.now();
+            return;
+          }
         }
         if (outgoing && progress < 1) {
           sweep(progress);
