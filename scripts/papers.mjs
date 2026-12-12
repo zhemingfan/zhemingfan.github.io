@@ -11,7 +11,8 @@ function entry(p, i) {
             <span class="title">${esc(p.title)}</span>
             <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>
           </summary>
-          <p>${authors}</p>
+          <p>${authors}</p>${p.authorNote ? `
+          <p>${esc(p.authorNote)}</p>` : ''}
           <div class="links">
             <a href="${esc(p.links.Paper)}">PubMed ${linkIcon}</a>
             <a href="${esc(p.links.DOI)}">DOI ${linkIcon}</a>${p.citations == null ? '' : `

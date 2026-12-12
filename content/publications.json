@@ -29,7 +29,8 @@
     },
     {
       "title": "Closing the gaps, and improving somatic structural variant analysis and benchmarking using CHM13-T2T",
-      "authors": "Paulin LF, O'Neill K, Pleasance E, Porter VL, Fan J, Jones SJM, Sedlazeck FJ",
+      "authors": "Paulin LF, Fan J, O'Neill K, Pleasance E, Porter VL, Jones SJM, Sedlazeck FJ",
+      "authorNote": "Luis F. Paulin and Jeremy Fan contributed equally.",
       "venue": "Genome Research",
       "year": 2025,
       "links": {
