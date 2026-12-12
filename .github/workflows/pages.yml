@@ -25,7 +25,7 @@ jobs:
           cp index.html _site/
           cp assets/css/{styles,editor,fusion,papers,scenes}.css _site/assets/css/
           cp assets/fonts/{geist,geist-mono}{.woff2,-license.txt} _site/assets/fonts/
-          cp assets/images/{fan.svg,jeremy-fan.jpg} _site/assets/images/
+          cp assets/images/{jf.svg,jeremy-fan.jpg} _site/assets/images/
           cp assets/js/{app,editor,fusion,landscape,papers}.js _site/assets/js/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

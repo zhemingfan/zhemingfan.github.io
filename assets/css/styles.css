@@ -112,7 +112,6 @@ body:has(#home[hidden]) .brand span { display: block; }
 .pill:hover { transform: translateY(-2px); background: #123cff; color: #fff; }
 .block { padding-block: clamp(24px, 4svh, 60px) 36px; }
 .block h1, #detail h2 { font-weight: 550; font-size: clamp(38px, 3.45vw, 64px); line-height: 1.1; letter-spacing: -.053em; }
-.brand img { filter: brightness(1.85) saturate(.72); }
 .primary:hover { background: #bfd2ff; }
 
 /* Project experiments */

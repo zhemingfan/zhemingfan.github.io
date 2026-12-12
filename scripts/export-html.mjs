@@ -18,9 +18,9 @@ for (const name of ['geist','geist-mono']) {
   const license = await read('assets/fonts/'+name+'-license.txt');
   css = '/*\n'+license+'\n*/\n'+css.replace('../fonts/'+name+'.woff2','data:font/woff2;base64,'+font);
 }
-const mark = await read('assets/images/fan.svg','base64');
+const mark = await read('assets/images/jf.svg','base64');
 let html = (await read('index.html'))
-  .replaceAll('assets/images/fan.svg','data:image/svg+xml;base64,'+mark)
+  .replaceAll('assets/images/jf.svg','data:image/svg+xml;base64,'+mark)
   .replace(/^  <link rel="preload".*\n/m,'')
   .replace('<link rel="stylesheet" href="assets/css/styles.css">',()=>'<style>\n'+css+'</style>');
 for (const [,tag,url] of html.matchAll(/(<link rel="stylesheet" href="(assets\/css\/[^"]+)">)/g)) {
