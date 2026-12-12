@@ -12,7 +12,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/40185094/",
         "DOI": "https://doi.org/10.1016/j.ccell.2025.03.014"
       },
-      "citations": 3
+      "citations": 3,
+      "published": "2025-04-14"
     },
     {
       "title": "Rearrangements of viral and human genomes at human papillomavirus integration events and their allele-specific impacts on cancer genome regulation",
@@ -23,7 +24,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/39638560/",
         "DOI": "https://doi.org/10.1101/gr.279041.124"
       },
-      "citations": 11
+      "citations": 11,
+      "published": "2025-04-14"
     },
     {
       "title": "Closing the gaps, and improving somatic structural variant analysis and benchmarking using CHM13-T2T",
@@ -34,7 +36,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/40097200/",
         "DOI": "https://doi.org/10.1101/gr.279352.124"
       },
-      "citations": 5
+      "citations": 5,
+      "published": "2025-04-14"
     },
     {
       "title": "Prognostication with Thyroid GuidePx in the context of tall cell variants",
@@ -45,7 +48,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/39490256/",
         "DOI": "https://doi.org/10.1016/j.surg.2024.06.080"
       },
-      "citations": 2
+      "citations": 2,
+      "published": "2025-01"
     },
     {
       "title": "Long-read sequencing of an advanced cancer cohort resolves rearrangements, unravels haplotypes, and reveals methylation landscapes",
@@ -56,7 +60,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/39406235/",
         "DOI": "https://doi.org/10.1016/j.xgen.2024.100674"
       },
-      "citations": 31
+      "citations": 31,
+      "published": "2024-11-13"
     },
     {
       "title": "Risk factors for early-onset colorectal cancer: a systematic review and meta-analysis",
@@ -67,7 +72,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/33524598/",
         "DOI": "https://doi.org/10.1016/j.cgh.2021.01.037"
       },
-      "citations": 302
+      "citations": 302,
+      "published": "2022-06"
     },
     {
       "title": "BugSeq: a highly accurate cloud platform for long-read metagenomic analyses",
@@ -78,7 +84,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/33765910/",
         "DOI": "https://doi.org/10.1186/s12859-021-04089-5"
       },
-      "citations": 78
+      "citations": 78,
+      "published": "2021-03-25"
     },
     {
       "title": "A systematic review of the effect of lifestyle interventions on adipose tissue gene expression: implications for carcinogenesis",
@@ -89,7 +96,8 @@
         "Paper": "https://pubmed.ncbi.nlm.nih.gov/29086521/",
         "DOI": "https://doi.org/10.1002/oby.22010"
       },
-      "citations": 22
+      "citations": 22,
+      "published": "2017-11"
     }
   ]
 }

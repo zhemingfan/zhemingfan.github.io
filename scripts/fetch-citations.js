@@ -57,3 +57,4 @@ const out = {
 
 await writeFile(PUB_PATH, JSON.stringify(out, null, 2) + '\n');
 console.log(`\nWrote ${updated.length} publications, lastUpdated=${out.lastUpdated}`);
+await import('./render-portfolio.mjs');

@@ -1,30 +1,41 @@
 [
   {
-    "title": "CIViC Compass",
-    "description": "Next.js app that attempts to answer whether a genomic alteration is actionable per the FDA drug labeling, with CIViC evidence browsable alongside on Neo4j + SQLite. A natural-language search adds an LLM-backed RAG pipeline.",
-    "tags": ["Next.js", "TypeScript", "Bioinformatics", "Genomics"],
-    "link": "https://civiccompass.vercel.app",
-    "linkLabel": "Vercel",
-    "beta": true
-  },
-  {
     "title": "BioFmt",
-    "description": "VS Code extension for viewing bioinformatics files with syntax highlighting, diagnostics, hover tooltips, and fast interactive previews (VCF, SAM, BED, GTF/GFF3, etc.).",
-    "tags": ["TypeScript", "VS Code", "Bioinformatics"],
+    "description": "BioFmt is a VS Code extension for 27 scientific file formats. It flags errors as you type and uses an index to jump straight to a region in a compressed file.",
+    "tags": [
+      "TypeScript",
+      "Language Server Protocol",
+      "React"
+    ],
     "link": "https://marketplace.visualstudio.com/items?itemName=jfan.biofmt",
-    "linkLabel": "VS Code Marketplace",
+    "linkLabel": "Install",
     "github": "https://github.com/zhemingfan/BioFmt",
-    "beta": false
+    "detail": "biofmt-design",
+    "conference": {
+      "note": "Presented at BOSC during ISMB 2026. Major thank you to the BOSC team for hosting me and to the Open Bioinformatics Foundation for funding my attendance through its Event Fellowship.",
+      "post": "https://www.open-bio.org/2026/09/30/2026-09-30-jeremy-fan-bosc-2026/",
+      "label": "Read my BOSC blog post"
+    }
   },
   {
-    "title": "MAVIS",
-    "description": "Adding long read support to MAVIS (Merging, Annotation, Validation, and Illustration of Structural variants), enabling comprehensive structural variant analysis from Oxford Nanopore and PacBio sequencing data.",
-    "tags": ["Python", "Bioinformatics", "Long Reads", "Structural Variants"],
-    "github": "https://github.com/bcgsc/mavis"
+    "title": "CIViC Compass",
+    "description": "CIViC Compass combines keyword, vector, and graph search across FDA drug labels. It drops structured claims that don’t cite a retrieved passage.",
+    "tags": [
+      "Search systems",
+      "SQLite",
+      "Neo4j",
+      "TypeScript"
+    ],
+    "link": "https://civiccompass.vercel.app",
+    "linkLabel": "Open Compass",
+    "beta": true,
+    "detail": "compass-design"
   },
   {
-    "title": "Ancillary Long Reads Analysis Support",
-    "description": "Developing supplementary analysis tools and pipelines for long-read sequencing workflows, including quality control, visualization, and integration with existing bioinformatics infrastructure.",
-    "tags": ["Snakemake", "Nanopore", "Python", "Bioinformatics"]
+    "id": "sv-caller",
+    "title": "An AI-written SV Caller",
+    "description": "Brent Pedersen’s post mentions my early experiments using AI agents to improve Manta.",
+    "link": "https://brentp.github.io/latest/blog/2026/12/08/an-ai-written-sv-caller/",
+    "linkLabel": "Read the post"
   }
 ]

@@ -1,0 +1,45 @@
+name: Publish portfolio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render and collect public files
+        run: |
+          node scripts/render-portfolio.mjs
+          mkdir -p _site/assets/{css,fonts,images,js}
+          cp index.html _site/
+          cp assets/css/{styles,editor,fusion,papers,scenes}.css _site/assets/css/
+          cp assets/fonts/{geist,geist-mono}{.woff2,-license.txt} _site/assets/fonts/
+          cp assets/images/{fan.svg,jeremy-fan.jpg} _site/assets/images/
+          cp assets/js/{app,editor,fusion,landscape,papers}.js _site/assets/js/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
